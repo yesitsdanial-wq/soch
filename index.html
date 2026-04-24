@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geelong Premium Network</title>
+
+<style>
+body {
+  font-family: -apple-system, Arial;
+  background: linear-gradient(135deg, #0f172a, #111827);
+  padding: 10px;
+  color: #fff;
+  max-width: 430px;
+  margin: auto;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 6px 0;
+  font-size: 16px;
+  border-radius: 10px;
+  border: none;
+}
+
+button {
+  padding: 12px;
+  margin: 5px 3px;
+  font-size: 15px;
+  border-radius: 10px;
+  border: none;
+  background: #2563eb;
+  color: #fff;
+  font-weight: bold;
+}
+
+.glow {
+  background: #facc15 !important;
+  color: #000 !important;
+  box-shadow: 0 0 10px #facc15;
+}
+
+.section { margin-top: 10px; }
+
+h3 { margin: 6px 0; }
+
+.row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.row button { flex: 1; }
+
+.twoCol {
+  display: flex;
+  gap: 8px;
+}
+
+.twoCol input { flex: 1; }
+
+.priceBox {
+  display:flex;
+  align-items:center;
+  background:#fff;
+  border-radius:10px;
+  padding:0 10px;
+}
+
+.priceBox span {
+  color:#000;
+  font-weight:bold;
+}
+
+.priceBox input {
+  border:none;
+  outline:none;
+  padding:12px;
+}
+
+/* ✅ FIXED TIME ROW (ALL IN ONE LINE) */
+.timeRow{
+  display:flex;
+  gap:6px;
+  align-items:stretch;
+}
+
+.timeRow input{
+  flex:1;
+}
+
+/* AM/PM STACK */
+.ampmCol{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+
+.ampmCol button{
+  flex:1;
+  padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🚖 GEELONG PREMIUM NETWORK</h2>
+
+<!-- NAME + PHONE -->
+<div class="twoCol">
+  <input id="name" placeholder="Passenger Name">
+  <input id="phone" type="tel" inputmode="numeric" placeholder="Phone Number">
+</div>
+
+<!-- PICKUP + DROP -->
+<div class="twoCol">
+  <input id="pickup" placeholder="Pickup Location">
+  <input id="drop" placeholder="Drop Location">
+</div>
+
+<input id="passengers" type="tel" inputmode="numeric" placeholder="Passengers">
+
+<!-- PICKUP TIME -->
+<div class="section">
+<h3>Pickup Time</h3>
+
+<div class="row">
+  <button id="quickBtn" onclick="setTime('Quick')">Quick</button>
+  <button id="readyBtn" onclick="setTime('Ready Now')">Ready Now</button>
+  <button id="laterBtn" onclick="setTime('Later')">Later</button>
+</div>
+
+<!-- ✅ NEW ONE-LINE TIME ROW -->
+<div class="timeRow">
+
+  <input id="date" type="date">
+
+  <input id="manualTime"
+    type="tel"
+    inputmode="numeric"
+    placeholder="00:00">
+
+  <div class="ampmCol">
+    <button id="amBtn" onclick="setMeridiem('AM')">AM</button>
+    <button id="pmBtn" onclick="setMeridiem('PM')">PM</button>
+  </div>
+
+</div>
+
+<div id="timeSelected">Selected: None</div>
+</div>
+
+<!-- VEHICLE -->
+<div class="section">
+<h3>Vehicle</h3>
+<div class="row">
+  <button id="sedanBtn" onclick="setVehicle('Sedan')">Sedan</button>
+  <button id="suvBtn" onclick="setVehicle('SUV')">SUV</button>
+  <button id="luxBtn" onclick="setVehicle('Luxury')">Luxury</button>
+  <button id="maxiBtn" onclick="setVehicle('MAXI')">MAXI</button>
+</div>
+<div id="vehicleSelected">Selected: None</div>
+</div>
+
+<!-- PAYMENT -->
+<div class="section">
+<h3>Payment</h3>
+<div class="row">
+  <button id="cabBtn" onclick="togglePayment('Cabcharge')">Cabcharge</button>
+  <button id="cardBtn" onclick="togglePayment('Debit/Credit')">Debit/Credit</button>
+  <button id="mptpBtn" onclick="togglePayment('MPTP')">MPTP</button>
+  <button id="cashBtn" onclick="togglePayment('Cash')">Cash</button>
+</div>
+<div id="paymentSelected">Selected: None</div>
+</div>
+
+<!-- PRICE -->
+<div class="section">
+<h3>Price</h3>
+<div class="row">
+  <button id="meterBtn" onclick="setPriceType('Meter Fare')">Meter Fare</button>
+  <button id="setBtn" onclick="setPriceType('Set Price')">Set Price</button>
+</div>
+
+<div class="priceBox">
+  <span>$</span>
+  <input id="price" type="tel" inputmode="numeric" placeholder="Enter amount">
+</div>
+
+<div id="priceSelected">Selected: None</div>
+</div>
+
+<!-- ACTIONS -->
+<div class="section">
+<button style="width:100%; background:#10b981;" onclick="dispatch()">🚖 DISPATCH</button>
+
+<div style="display:flex; gap:8px;">
+  <button style="flex:1;" onclick="sendConfirmation()">📩 Send Confirmation</button>
+  <button style="flex:1;" onclick="loadLastJob()">Last Job</button>
+</div>
+</div>
+
+<script>
+
+let jobCount = localStorage.getItem("jobCount");
+jobCount = jobCount ? parseInt(jobCount) : 1000;
+
+let selectedVehicle="None";
+let selectedTime="None";
+let paymentArray=[];
+let priceType="None";
+let meridiem="None";
+
+/* TITLE CASE */
+function titleCase(str){
+  return str.toLowerCase()
+    .split(' ')
+    .filter(w=>w)
+    .map(w=>w.charAt(0).toUpperCase()+w.slice(1))
+    .join(' ');
+}
+
+/* TIME */
+function setTime(t){
+  selectedTime=t;
+
+  ["quickBtn","readyBtn","laterBtn"].forEach(id=>{
+    document.getElementById(id).classList.remove("glow");
+  });
+
+  document.getElementById(
+    t==="Quick"?"quickBtn":
+    t==="Ready Now"?"readyBtn":"laterBtn"
+  ).classList.add("glow");
+
+  timeSelected.innerText="Selected: "+t;
+}
+
+/* ✅ FIXED AM/PM FUNCTION (WAS MISSING) */
+function setMeridiem(m){
+  meridiem=m;
+
+  amBtn.classList.remove("glow");
+  pmBtn.classList.remove("glow");
+
+  if(m==="AM") amBtn.classList.add("glow");
+  if(m==="PM") pmBtn.classList.add("glow");
+}
+
+/* VEHICLE */
+function setVehicle(v){
+  selectedVehicle=v;
+
+  ["sedanBtn","suvBtn","luxBtn","maxiBtn"].forEach(id=>{
+    document.getElementById(id).classList.remove("glow");
+  });
+
+  document.getElementById(v.toLowerCase()+"Btn").classList.add("glow");
+}
+
+/* PAYMENT */
+function togglePayment(p){
+
+  let map={
+    "Cabcharge":"cabBtn",
+    "Debit/Credit":"cardBtn",
+    "MPTP":"mptpBtn",
+    "Cash":"cashBtn"
+  };
+
+  let btn=document.getElementById(map[p]);
+
+  if(paymentArray.includes(p)){
+    paymentArray=paymentArray.filter(x=>x!==p);
+    btn.classList.remove("glow");
+  } else {
+    if(paymentArray.length<2){
+      paymentArray.push(p);
+      btn.classList.add("glow");
+    } else {
+      alert("Max 2 payments");
+    }
+  }
+
+  paymentSelected.innerText=paymentArray.join(", ")||"None";
+}
+
+/* PRICE */
+function setPriceType(p){
+  priceType=p;
+
+  meterBtn.classList.remove("glow");
+  setBtn.classList.remove("glow");
+
+  if(p==="Meter Fare") meterBtn.classList.add("glow");
+  if(p==="Set Price") setBtn.classList.add("glow");
+}
+
+/* DISPATCH */
+function dispatch(){
+
+  let name=document.getElementById("name").value;
+  let phone=document.getElementById("phone").value;
+  let pickup=document.getElementById("pickup").value;
+  let drop=document.getElementById("drop").value;
+
+  let msg=`🚖 DISPATCH\n${name}\n${phone}`;
+
+  window.open(
+    "https://chat.whatsapp.com/Fiu6m7Uvlcz0TN49jkV30D?mode=gi_t",
+    "_blank"
+  );
+}
+
+</script>
+
+</body>
+</html>
